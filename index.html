@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>STRATIFY System Development - ERP &amp; BIR Compliant</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+
+
+
+
+
+
+
+
+<link href="styles.css" rel="stylesheet"/></head>
+<body>
+<div class="modal" id="annexCModal">
+<div class="modal-content" style="max-width: 600px;">
+<span class="close-btn" onclick="document.getElementById('annexCModal').style.display='none'">×</span>
+<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--border); padding-bottom:15px; margin-bottom: 25px;">
+<h2 style="margin:0; color:var(--text-main);">📜 Annex C Generator</h2>
+</div>
+<p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0;">Affidavit of Post-Bound Loose-Leaf Books. I-print at ipa-notaryo pagkatapos i-bookbind ang printed ledger.</p>
+<div class="form-grid">
+<div class="form-group" style="grid-column: 1 / -1;"><label>Full Legal Name (Affiant)</label><input id="axName" type="text" value="Romeo Abranted Quesada"/></div>
+<div class="form-group"><label>Civil Status</label><input id="axCivil" type="text" value="Married"/></div>
+<div class="form-group"><label>Title / Position</label><input id="axTitle" type="text" value="Owner / Proprietor"/></div>
+<div class="form-group" style="grid-column: 1 / -1;"><label>Residential Address</label><input id="axResAddress" placeholder="Full Home Address" type="text"/></div>
+<div class="form-group" style="grid-column: 1 / -1; border-top: 1px solid var(--border); margin-top: 15px; padding-top: 15px;"><label style="color: var(--accent); font-size: 0.9rem;">Number of Printed Pages per Book</label></div>
+<div class="form-group"><label>General Journal</label><input id="axPgGJ" type="number" value="1"/></div>
+<div class="form-group"><label>General Ledger</label><input id="axPgGL" type="number" value="1"/></div>
+<div class="form-group"><label>Sales Journal</label><input id="axPgSJ" type="number" value="1"/></div>
+<div class="form-group"><label>Purchase Journal</label><input id="axPgPJ" type="number" value="1"/></div>
+<div class="form-group"><label>Cash Receipts</label><input id="axPgCR" type="number" value="1"/></div>
+<div class="form-group"><label>Cash Disbursements</label><input id="axPgCD" type="number" value="1"/></div>
+</div>
+<button class="btn-submit" onclick="printAnnexC()" style="width: 100%;">🖨️ Generate &amp; Print Affidavit</button>
+</div>
+</div>
+<div class="modal" id="birProfileModal">
+<div class="modal-content" style="max-width: 800px;">
+<span class="close-btn" onclick="document.getElementById('birProfileModal').style.display='none'">×</span>
+<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--border); padding-bottom:15px; margin-bottom: 25px;">
+<h2 style="margin:0; color:var(--text-main);">🏛️ BIR RELIEF Configuration (.DAT)</h2>
+<span class="badge" style="background:var(--primary-light); color:var(--accent); padding:5px 10px; border-radius:5px; font-size:0.8rem; font-weight:bold;">Strict Formatting</span>
+</div>
+<div class="form-grid" style="background: var(--bg); padding: 15px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 20px;">
+<div class="form-group" style="grid-column: 1 / -1; margin-bottom: 10px;"><label style="color: var(--accent); font-size: 0.95rem;">Select Reporting Period (Mandatory)</label></div>
+<div class="form-group">
+<label>Taxable Year</label>
+<select id="birModalYear" style="border: 2px solid var(--accent); font-weight: bold;"></select>
+</div>
+<div class="form-group">
+<label>Taxable Quarter</label>
+<select id="birModalQuarter" style="border: 2px solid var(--accent); font-weight: bold;">
+<option value="Q1">Q1 (Jan - Mar)</option>
+<option value="Q2">Q2 (Apr - Jun)</option>
+<option value="Q3">Q3 (Jul - Sep)</option>
+<option value="Q4">Q4 (Oct - Dec)</option>
+</select>
+</div>
+</div>
+<div class="form-grid">
+<div class="form-group"><label>Owner TIN</label><input id="birTin" placeholder="123-456-789-000" type="text"/></div>
+<div class="form-group"><label>Branch Code</label><input id="birBranch" placeholder="000" type="text" value="000"/></div>
+<div class="form-group"><label>RDO Code</label><input id="birRDO" placeholder="E.g. 143" type="text" value="000"/></div>
+<div class="form-group"><label>Classification</label>
+<select id="birClass" onchange="toggleBirClass()">
+<option value="NON-INDIVIDUAL">Non-Individual</option>
+<option value="INDIVIDUAL">Individual</option>
+</select>
+</div>
+<div class="form-group"><label>Reporting Cycle</label><select id="birCycle"><option value="M">Monthly</option><option selected="" value="Q">Quarterly</option></select></div>
+<div class="form-group"><label>Calendar Type</label><select id="birCalendar"><option value="C">Calendar</option><option value="F">Fiscal</option></select></div>
+<div class="form-group" id="grpRegName" style="grid-column: 1 / -1;"><label>Registered Company Name</label><input id="birRegName" type="text"/></div>
+<div class="form-group" id="grpLName" style="display:none;"><label>Last Name</label><input id="birLName" type="text"/></div>
+<div class="form-group" id="grpFName" style="display:none;"><label>First Name</label><input id="birFName" type="text"/></div>
+<div class="form-group" id="grpMName" style="display:none;"><label>Middle Name</label><input id="birMName" type="text"/></div>
+<div class="form-group" style="grid-column: 1 / -1;"><label>Trade Name (Optional)</label><input id="birTradeName" type="text"/></div>
+<div class="form-group"><label>Sub Street</label><input id="birSubSt" type="text"/></div>
+<div class="form-group"><label>Street</label><input id="birStreet" type="text"/></div>
+<div class="form-group"><label>Barangay</label><input id="birBrgy" type="text"/></div>
+<div class="form-group"><label>City / Municipality</label><input id="birCity" type="text"/></div>
+<div class="form-group"><label>Province</label><input id="birProv" type="text"/></div>
+<div class="form-group"><label>Zip Code</label><input id="birZip" type="text"/></div>
+</div>
+<button class="btn-submit" onclick="executeRELIEFDat()" style="width: 100%;">🚀 Format &amp; Download .DAT Files</button>
+</div>
+</div>
+<div class="modal" id="entryModal">
+<div class="modal-content">
+<span class="close-btn" onclick="closeModal()">×</span>
+<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--border); padding-bottom:15px; margin-bottom: 25px;">
+<h2 id="modalTitle" style="margin:0; color:var(--text-main);">➕ Add New Record</h2>
+</div>
+<form id="entryForm">
+<input id="editingId" type="hidden"/>
+<div class="form-grid">
+<div class="form-group"><label>Date</label><input id="date" required="" type="date"/></div>
+<div class="form-group"><label>Month</label>
+<select id="month" required="">
+<option value="JANUARY">JANUARY</option><option value="FEBRUARY">FEBRUARY</option><option value="MARCH">MARCH</option><option value="APRIL">APRIL</option><option value="MAY">MAY</option><option value="JUNE">JUNE</option><option value="JULY">JULY</option><option value="AUGUST">AUGUST</option><option value="SEPTEMBER">SEPTEMBER</option><option value="OCTOBER">OCTOBER</option><option value="NOVEMBER">NOVEMBER</option><option value="DECEMBER">DECEMBER</option>
+</select>
+</div>
+<div class="form-group"><label>Transaction Type</label>
+<select id="type" onchange="toggleCategory()" required="">
+<option value="Sales">Sales / Revenue (Income)</option>
+<option value="Expense">Purchase / Expense</option>
+<option value="Setup">Setup / General Journal</option>
+</select>
+</div>
+<div class="form-group" id="categoryGroup" style="display: none;">
+<label>Account / Category (COA Mapping)</label>
+<select id="category" required=""></select>
+</div>
+<div class="form-group"><label>Client / Payor / Supplier</label><input id="payor" list="clientMemory" onkeyup="triggerAutoFill()" required="" type="text"/><datalist id="clientMemory"></datalist></div>
+<div class="form-group"><label>Address</label><input id="address" type="text"/></div>
+<div class="form-group"><label>TIN</label><input id="tin" placeholder="000-000-000-000" type="text"/></div>
+<div class="form-group"><label>Reference / S.I. No.</label><input id="ref" placeholder="Enter Ref / Invoice No." type="text"/></div>
+<div class="form-group"><label>Mode of Payment</label>
+<select id="paymentMode" onchange="togglePaymentRef()">
+<option value="Cash">Cash / General Bank</option>
+<option value="GCash">GCash</option>
+<option value="Maya">Maya</option>
+<option value="Bank">Bank Transfer</option>
+<option value="Check">Check</option>
+</select>
+</div>
+<div class="form-group" id="payRefGroup" style="display: none;">
+<label>E-Wallet/Bank Ref No.</label><input id="payRef" placeholder="e.g. 13-digit code" type="text"/>
+</div>
+<div class="form-group" id="taxStatusGroup" style="grid-column: 1 / -1;">
+<label>Tax Status</label>
+<select id="taxType" onchange="calculateTax()" style="border: 2px solid var(--accent); font-weight: bold;">
+<option value="Vatable">Vatable (12% VAT)</option>
+<option value="Exempt">VAT Exempt</option>
+<option value="ZeroRated">Zero-Rated</option>
+</select>
+</div>
+<div class="form-group" style="grid-column: 1 / -1;"><label>Particulars / Description</label><input id="particulars" required="" type="text"/></div>
+<div class="form-group" style="grid-column: 1 / -1;"><label>Attachment URL (Optional)</label><input id="attachment" placeholder="https://drive.google.com/..." type="url"/></div>
+<div class="form-group"><label style="color: var(--accent);">Gross Amount (PHP)</label><input class="currency-input" id="gross" onblur="formatInput(this)" onfocus="unformatInput(this)" oninput="calculateTax()" required="" type="text"/></div>
+<div class="form-group" id="netGroup"><label>Net of VAT / Vatable Sales</label><input class="currency-input" id="net" readonly="" type="text"/></div>
+<div class="form-group" id="vatGroup"><label>VAT Amount</label><input class="currency-input" id="vat" readonly="" type="text"/></div>
+<div class="form-group" id="ewtGroup"><label>EWT Amount</label><input class="currency-input" id="ewt" onblur="formatInput(this)" onfocus="unformatInput(this)" type="text"/></div>
+<div class="form-group"><label style="color: var(--success);">Net Cash / Payable Impact</label><input class="currency-input" id="cash" readonly="" required="" type="text"/></div>
+</div>
+<div class="scan-area">
+<div style="display:flex; justify-content:space-between; gap:1rem; align-items:center; flex-wrap:wrap;">
+<div>
+<strong style="display:block; color:var(--text-main); margin-bottom:0.2rem;">AI Smart Scan</strong>
+<span style="color:var(--text-muted); font-size:0.9rem;">Upload or capture a document and let AI/OCR detect the type, reference, and amounts.</span>
+</div>
+<button class="btn-action btn-scan" onclick="scanReceiptFromCamera()" type="button">📷 Scan &amp; Detect</button>
+</div>
+<input accept="image/*" capture="environment" id="scanImageInput" style="display:none;" type="file"/>
+<div style="display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.75rem;">
+<span class="badge-soft" id="scanAiStatus">AI Detection: Waiting for scan</span>
+<span class="badge-soft" id="scanAiConfidence">Confidence: --</span>
+</div>
+<div class="scan-preview" id="scanPreview">
+<img alt="Scanned document preview" id="scanPreviewImg"/>
+<div class="scan-result" id="scanResultText"></div>
+</div>
+</div>
+<button class="btn-submit" id="submitBtn" type="submit">💾 Save securely to Ledger</button>
+</form>
+</div>
+</div>
+<div class="modal" id="settingsModal">
+<div class="modal-content" style="max-width: 600px;">
+<span class="close-btn" onclick="closeSettings()">×</span>
+<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--border); padding-bottom:15px; margin-bottom: 25px;">
+<h2 style="margin:0; color:var(--text-main);">⚙️ System Settings</h2>
+<span class="badge" style="background:var(--primary-light); color:white; padding:5px 10px; border-radius:5px; font-size:0.8rem; font-weight:bold;">Admin Control</span>
+</div>
+<div class="form-grid">
+<div class="form-group" style="grid-column: 1 / -1;"><label>New Admin Password (Plaintext)</label><input id="setAdminPwd" placeholder="Leave blank to keep current" style="text-align: center; font-weight: bold;" type="password"/></div>
+<div class="form-group" style="grid-column: 1 / -1;"><label>New Employee Password (Plaintext)</label><input id="setEmpPwd" placeholder="Leave blank to keep current" style="text-align: center; font-weight: bold;" type="password"/></div>
+<div class="form-group" style="grid-column: 1 / -1; border-top: 1px solid var(--border); margin-top: 15px; padding-top: 20px;">
+<label style="color: var(--accent); font-size: 1rem;">🏢 Company Profile</label>
+</div>
+<div class="form-group" style="grid-column: 1 / -1;"><label>Registered Company Name</label><input id="setCompName" placeholder="E.g. STRATIFY Enterprise" type="text"/></div>
+<div class="form-group" style="grid-column: 1 / -1;"><label>Company TIN</label><input id="setCompTIN" placeholder="000-000-000-000" type="text"/></div>
+<div class="form-group" style="grid-column: 1 / -1;"><label>Company Full Address</label><input id="setCompAddress" placeholder="Full Business Address" type="text"/></div>
+<div class="form-group" style="grid-column: 1 / -1;"><label>Company Logo URL (Online)</label><input id="setCompLogo" placeholder="https://.../logo.png" type="url"/></div>
+</div>
+<button class="btn-submit" onclick="saveSettings()" style="width: 100%;">🔒 Update Settings</button>
+</div>
+</div>
+<div class="modal" id="scanErrorModal">
+<div class="modal-content" style="max-width: 520px;">
+<span class="close-btn" onclick="closeScanErrorModal()">×</span>
+<div style="display:flex; align-items:center; gap:12px; border-bottom:2px solid var(--border); padding-bottom:15px; margin-bottom: 18px;">
+<div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#dc2626,#ef4444);display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.2rem;font-weight:900;">!</div>
+<div>
+<h2 id="scanErrorTitle" style="margin:0; color:var(--text-main);">Scan Error</h2>
+<p style="margin:4px 0 0; color:var(--text-muted); font-size:0.9rem;">Document validation failed</p>
+</div>
+</div>
+<div id="scanErrorMessage" style="font-size:1rem; color:var(--text-main); line-height:1.6; background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:1rem;">
+                Unable to read the document.
+            </div>
+<button class="btn-submit" onclick="closeScanErrorModal()" style="width:100%; margin-top:1rem;" type="button">OK</button>
+</div>
+</div>
+<div class="modal" id="validatorModal">
+<div class="modal-content" style="max-width: 650px;">
+<span class="close-btn" onclick="document.getElementById('validatorModal').style.display='none'">×</span>
+<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--border); padding-bottom:15px; margin-bottom: 25px;">
+<h2 style="margin:0; color:var(--text-main);">✅ RELIEF Validator Pro</h2>
+<span class="badge" style="background:var(--primary-light); color:var(--accent); padding:5px 10px; border-radius:5px; font-size:0.8rem; font-weight:bold;">Offline Scan</span>
+</div>
+<p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0;">Validate your generated .DAT files against strict BIR formatting rules before uploading to the actual eBIR tool.</p>
+<input accept=".dat,.txt,.csv" id="datFileInput" style="width: 100%; padding: 15px; background: var(--input-bg); border: 2px dashed var(--accent); border-radius: 8px; margin-bottom: 20px; color: var(--text-main); font-weight: bold; cursor: pointer;" type="file"/>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+<div style="background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 20px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+<span style="display: block; font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight:bold;">Lines Scanned</span>
+<strong id="valTotalLines" style="font-size: 2.2rem; color: var(--text-main);">0</strong>
+</div>
+<div style="background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 20px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+<span style="display: block; font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight:bold;">Errors Detected</span>
+<strong id="valTotalErrors" style="font-size: 2.2rem; color: var(--danger);">0</strong>
+</div>
+</div>
+<div id="validatorLog" style="background: var(--primary-light); color: white; border-radius: 8px; border: 1px solid var(--border); padding: 15px; max-height: 250px; overflow-y: auto; font-family: 'Courier New', Courier, monospace; font-size: 0.9rem;"></div>
+</div>
+</div>
+<div class="modal" id="auditModal">
+<div class="modal-content" style="max-width: 900px;">
+<span class="close-btn" onclick="document.getElementById('auditModal').style.display='none'">×</span>
+<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--border); padding-bottom:15px; margin-bottom: 25px;">
+<h2 style="margin:0; color:var(--text-main);">🕵️ System Audit Trail</h2>
+<span class="badge" style="background:var(--primary-light); color:white; padding:5px 10px; border-radius:5px; font-size:0.8rem; font-weight:bold;">Admin Eyes Only</span>
+</div>
+<div class="table-wrapper" style="max-height: 400px;">
+<table style="min-width: 1000px;">
+<thead>
+<tr><th>Timestamp</th><th>User</th><th>Action</th><th>Record ID</th><th>Details &amp; Changes</th></tr>
+</thead>
+<tbody id="auditTableBody"></tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="watermark-bg">STRATIFY SYSTEM DEVELOPMENT</div>
+<div class="copyright-footer">
+        © 2026 <span>STRATIFY System Development</span>. All Rights Reserved. | PROPRIETARY SOFTWARE<br/>
+        Strictly for internal business use. Unauthorized reproduction or deployment without a valid <strong>Permit To Use (PTU)</strong> is strictly prohibited.
+    </div>
+<div id="toast-container"></div>
+<div id="legacy-fallbacks" style="display:none;">
+<span id="q-vat-status"></span>
+<canvas id="financeChart"></canvas>
+<canvas id="categoryChart"></canvas>
+</div>
+<div id="loginOverlay">
+<div class="login-box">
+<h2 style="margin-top: 0; color: var(--text-main); font-size: 1.8rem; font-weight: 800;">System Login</h2>
+<p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 2rem;">Double-Entry ERP &amp; Tax Engine</p>
+<input class="search-box" id="sysPassword" onkeyup="if(event.key === 'Enter') checkPassword()" placeholder="••••••••" style="width: 100%; text-align: center; font-size: 1.4rem; letter-spacing: 5px; padding: 15px;" type="password"/>
+<p id="loginError" style="color: var(--danger); display: none; font-size: 0.9rem; margin-top: 15px; margin-bottom: 0; font-weight:bold;">❌ Incorrect Password!</p>
+<button class="btn-submit" onclick="checkPassword()" style="width: 100%;">Unlock Dashboard</button>
+</div>
+</div>
+<div id="loadingOverlay"><div class="spinner"></div><div id="loadingText">Syncing Enterprise Database...</div></div>
+<div class="layout-wrapper" id="mainApp" style="display: none;">
+<aside class="sidebar">
+<div class="sidebar-header">
+<a aria-label="STRATIFY logo" class="brand-logo-link" href="#" id="sidebarLogoLink"><img alt="" class="brand-logo-img" id="sidebarLogoImg" style="display:none;"/><span class="brand-logo-fallback" id="sidebarLogoFallback">ST</span></a>
+<div class="sidebar-brand-text">
+<div class="sidebar-brand-name">STRATIFY</div>
+<div class="sidebar-brand-sub">System Development</div>
+</div>
+<span class="brand-chip">AI HUB</span>
+</div>
+<nav class="sidebar-nav">
+<div class="nav-section">Core</div>
+<button class="nav-btn active" onclick="switchTab('Dashboard', this)">🏠 Dashboard</button>
+<button class="nav-btn" onclick="switchTab('Sales', this)">💰 Sales</button>
+<button class="nav-btn" onclick="switchTab('Expense', this)">🛒 Purchases</button>
+<button class="nav-btn" onclick="switchTab('Accounting', this)">📒 Accounting</button>
+<button class="nav-btn" onclick="switchTab('COA', this)">🗂 Chart of Accounts</button>
+<div class="nav-section">Reports</div>
+<button class="nav-btn" onclick="switchTab('Reports', this)">📊 Reports</button>
+<button class="nav-btn" onclick="switchTab('FS', this)">🏦 Financial Statements</button>
+<div class="nav-section">Enterprise</div>
+<button class="nav-btn" onclick="switchTab('Reconciliation', this)">⚖️ Reconciliation</button>
+<button class="nav-btn" onclick="switchTab('FixedAssets', this)">🏢 Fixed Assets</button>
+<button class="nav-btn" onclick="switchTab('ItemList', this)">📦 Inventory</button>
+<button class="nav-btn" onclick="switchTab('Contacts', this)">👥 CRM / Contacts</button>
+<button class="nav-btn" onclick="switchTab('Scheduler', this)">📅 Scheduler</button>
+</nav>
+<div style="padding: 1rem; border-top: 1px solid rgba(255,255,255,0.1); font-size: 0.8rem; text-align: center; color: #94a3b8;">
+                v2.0 Professional
+            </div>
+</aside>
+<main class="app-view">
+<header class="app-header">
+<div class="header-brand">
+<a aria-label="STRATIFY logo" class="header-logo-link" href="#" id="headerLogoLink"><img alt="" class="header-logo-img" id="headerLogoImg" style="display:none;"/><span class="header-logo-fallback" id="headerLogoFallback">ST</span></a>
+<div class="header-brand-text">
+<h1>STRATIFY SYSTEM DEVELOPMENT <span class="role-badge" id="roleDisplay"></span></h1>
+<span class="status-local" id="cloudStatus">Connecting...</span>
+</div>
+</div>
+<div class="header-actions">
+<button class="btn-theme" id="themeBtn" onclick="toggleTheme()" title="Toggle Dark Mode">🌙</button>
+<div class="clock-pill" id="clock">00:00:00</div>
+<button class="btn-action header-lock-btn" id="logoutBtn" onclick="logout()" style="display:none;">🚪 Lock</button>
+</div>
+</header>
+<div class="container" style="padding-bottom: 60px;">
+<div class="dashboard-header">
+<span>🏠 Dashboard</span>
+<div style="display:flex; gap:12px; flex-wrap:wrap;">
+<button class="btn-action admin-only" onclick="openSettings()" style="background:var(--primary-light); color:white;">⚙️ Settings</button>
+<button class="btn-action btn-close-year admin-only" onclick="promptCloseYear()">🛑 Close Year</button>
+<button class="btn-action btn-lock admin-only" id="lockBtnUI" onclick="promptLockQuarter()">🔒 Lock Quarter</button>
+<button class="btn-action btn-print" onclick="generateBIRPrint()">🖨️ BIR Report</button>
+<select id="quarterSelect" onchange="updateDashboard(); if (typeof refreshEnterpriseModules === 'function') refreshEnterpriseModules();" style="padding: 0.6rem 1rem; border-radius: 6px; font-weight:bold; background:var(--input-bg); color:var(--text-main); border:2px solid var(--accent); font-size: 0.95rem;">
+<option value="Q1">Q1 (Jan - Mar)</option><option value="Q2">Q2 (Apr - Jun)</option><option value="Q3">Q3 (Jul - Sep)</option><option value="Q4">Q4 (Oct - Dec)</option>
+</select>
+</div>
+</div>
+<div class="table-toolbar" style="margin-bottom: 20px; border-bottom: 1px solid var(--border); border-radius: 8px;">
+<div style="display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap;">
+<select class="search-box" id="filterYear" onchange="renderTable(); updateDashboard(); populateReportView(); populateFSView(); populateBreakdownView(); updateModalYearFilter();"></select>
+<select class="search-box" id="filterMonth" onchange="renderTable(); populateReportView(); populateFSView(); populateBreakdownView();">
+<option value="ALL">All Months</option><option value="JANUARY">JANUARY</option><option value="FEBRUARY">FEBRUARY</option><option value="MARCH">MARCH</option><option value="APRIL">APRIL</option><option value="MAY">MAY</option><option value="JUNE">JUNE</option><option value="JULY">JULY</option><option value="AUGUST">AUGUST</option><option value="SEPTEMBER">SEPTEMBER</option><option value="OCTOBER">OCTOBER</option><option value="NOVEMBER">NOVEMBER</option><option value="DECEMBER">DECEMBER</option>
+</select>
+<input class="search-box" id="searchBar" onkeyup="renderTable()" placeholder="🔍 Deep Search Data..." style="min-width: 250px;" type="text"/>
+</div>
+</div>
+<div class="view-wrapper active" id="ledgerView">
+<div class="dashboard-placeholder"></div>
+<div style="display:none;">
+<div class="mini-summary-container">
+<div id="filt-sales"></div>
+<div id="filt-expenses"></div>
+<div id="filt-net"></div>
+</div>
+<div class="table-wrapper">
+<table id="dataTable">
+<thead>
+<tr>
+<th>Action</th><th>Date ↕️</th><th>Month ↕️</th><th>Type ↕️</th><th>Account ↕️</th><th>Client/Payor ↕️</th><th>Particulars</th><th>TIN</th><th>S.I / Ref ↕️</th><th>Payment</th><th class="number-col">Gross ↕️</th><th class="number-col">Net</th><th class="number-col">VAT</th><th class="number-col">EWT</th><th class="number-col">Cash</th><th>Audit Trail</th><th>Attachment</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="view-wrapper" id="salesView"></div>
+<div class="view-wrapper" id="purchaseView"></div>
+<div class="view-wrapper" id="accountingView"></div>
+<div class="view-wrapper" id="coaView"></div>
+<div class="view-wrapper" id="breakdownWrapper">
+<h2 style="margin-top:0; border-bottom: 2px solid var(--border); padding-bottom: 15px;">Monthly Cashflow &amp; AI Expense Analytics</h2>
+<div class="mini-summary-container">
+<div class="mini-card" style="border-left: 5px solid var(--success);"><span class="mini-card-title">💵 Cash Inflow (Operating)</span><span class="mini-card-value" id="bd-inflow" style="color:var(--success)">₱ 0.00</span></div>
+<div class="mini-card" style="border-left: 5px solid var(--danger);"><span class="mini-card-title">💸 Cash Outflow (Operating)</span><span class="mini-card-value" id="bd-outflow" style="color:var(--danger)">₱ 0.00</span></div>
+<div class="mini-card" style="border-left: 5px solid var(--accent);"><span class="mini-card-title">⚖️ Net Operating Cash</span><span class="mini-card-value" id="bd-netcash">₱ 0.00</span></div>
+</div>
+<div class="dashboard-grid" style="grid-template-columns: 1fr 1fr;">
+<div class="card" style="padding: 0;">
+<h3 style="padding: 1.5rem 1.5rem 0.5rem 1.5rem; border-bottom: 1px solid var(--border); margin:0; font-size: 1rem; color: var(--text-main);">Detailed Expense Matrix</h3>
+<div id="bd-expense-list" style="max-height: 400px; overflow-y: auto;"></div>
+<div class="bd-list-item" style="background: var(--primary); color: white; border-radius: 0 0 8px 8px; padding: 15px; display: flex; justify-content: space-between;">
+<span class="cat-name" style="color: white; font-weight: bold;">TOTAL EXPENSES</span>
+<span class="cat-val" id="bd-total-exp" style="color: #fca5a5; font-weight: bold; font-family: monospace; font-size: 1.2rem;">₱ 0.00</span>
+</div>
+</div>
+<div id="ai-recom-box" style="background: #f0fdf4; border: 1px solid #bbf7d0; padding: 25px; border-radius: 8px;">
+<h3 style="color: #065f46; margin-top: 0; display: flex; align-items: center; gap: 10px; font-size: 1.2rem; border-bottom: 1px solid #bbf7d0; padding-bottom: 15px;">🤖 CFO System Auto-Recommendation</h3>
+<div id="bd-ai-text" style="color: #064e3b;"></div>
+</div>
+</div>
+</div>
+<div class="view-wrapper" id="fsWrapper">
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; position: relative; z-index: 10;">
+<div id="balance-checker" style="position: static; margin: 0; display: inline-block;">Calculating Balance...</div>
+<div style="text-align: center;"><span style="background: #fef08a; color: #854d0e; padding: 8px 20px; border-radius: 20px; font-weight: 800; font-size: 0.85rem; border: 1px solid #eab308; letter-spacing: 1px;">UNAUDITED SYSTEM DRAFT</span></div>
+<button class="btn-action btn-print" onclick="printFS()">🖨️ Print Financial Reports</button>
+</div>
+<div class="fs-header"><h2 id="fs-compname-hdr">STRATIFY SYSTEM DEVELOPMENT</h2><h3>STATEMENT OF COMPREHENSIVE INCOME</h3><p id="fs-period"></p></div>
+<div class="fs-section"><table class="fs-table" id="fs-income-table"></table></div>
+<div class="fs-header print-page-break"><h2 id="fs-compname-eq">STRATIFY SYSTEM DEVELOPMENT</h2><h3>STATEMENT OF CHANGES IN EQUITY</h3><p id="fs-eq-period"></p></div>
+<div class="fs-section"><table class="fs-table" id="fs-equity-table"></table></div>
+<div class="fs-header print-page-break"><h2 id="fs-compname-bs">STRATIFY SYSTEM DEVELOPMENT</h2><h3>STATEMENT OF FINANCIAL POSITION</h3><p id="fs-bs-period"></p></div>
+<div class="fs-section"><table class="fs-table" id="fs-bs-table"></table></div>
+<div class="fs-header print-page-break"><h2 id="fs-compname-cf">STRATIFY SYSTEM DEVELOPMENT</h2><h3>STATEMENT OF CASH FLOWS</h3><p id="fs-cf-period"></p></div>
+<div class="fs-section"><table class="fs-table" id="fs-cf-table"></table></div>
+<div class="fs-header print-page-break"><h2 id="fs-compname-tb">STRATIFY SYSTEM DEVELOPMENT</h2><h3>UNADJUSTED TRIAL BALANCE</h3><p id="fs-tb-period"></p></div>
+<div class="fs-section"><table class="fs-table" id="fs-tb-table"></table></div>
+<div class="print-page-break fs-section" id="fs-notes-section" style="background: var(--bg); border-left: 5px solid var(--accent); padding: 2rem; border-radius: 0 8px 8px 0; font-size: 0.95rem; line-height: 1.6;"></div>
+</div>
+<div class="view-wrapper" id="reportWrapper">
+<div class="report-summary-box">
+<div><h2 style="margin: 0; font-size: 1.8rem; letter-spacing: 1px;">Comprehensive Auditor's Summary</h2><p style="margin: 8px 0 0 0; color: #cbd5e1; font-size: 1rem; font-weight: bold;">Period: <span id="r-period"></span></p></div>
+<button class="btn-action" onclick="generateAuditorPDF()" style="background: var(--accent-hover); color: white; padding: 1rem 2rem; font-size: 1.1rem; border-radius: 8px; border: 2px solid white;">📄 Print Auditor PDF</button>
+</div>
+<div class="report-stat-grid">
+<div class="r-stat"><h4>Total Gross Sales</h4><span id="rs-gs" style="color: var(--success);">₱ 0.00</span></div><div class="r-stat"><h4>Vatable Sales (Net)</h4><span id="rs-vs">₱ 0.00</span></div><div class="r-stat"><h4>Output VAT</h4><span id="rs-ovat">₱ 0.00</span></div><div class="r-stat"><h4>Creditable Tax (CWT)</h4><span id="rs-cwt" style="color: var(--accent);">₱ 0.00</span></div>
+<div class="r-stat"><h4>Total Gross Purchases</h4><span id="rs-ge" style="color: var(--danger);">₱ 0.00</span></div><div class="r-stat"><h4>Vatable Purchase (Net)</h4><span id="rs-ve">₱ 0.00</span></div><div class="r-stat"><h4>Input VAT</h4><span id="rs-ivat">₱ 0.00</span></div><div class="r-stat"><h4>EWT Payable</h4><span id="rs-ewt" style="color: var(--warning);">₱ 0.00</span></div>
+</div>
+<div style="background: var(--bg); border: 1px solid var(--border); padding: 2rem; border-radius: 8px;">
+<h3 style="margin-top:0; border-bottom: 2px solid var(--border); padding-bottom:15px; font-size: 1.2rem; color: var(--primary);">Tax &amp; Net Income Breakdown</h3>
+<div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 1.05rem;"><span>Total Net Sales (Basis for Income Tax):</span><strong id="rs-ni-sales">₱ 0.00</strong></div>
+<div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 1.05rem;"><span>Less: Total Allowable Deductions (Expenses):</span><strong id="rs-ni-exp" style="color: var(--danger);">₱ 0.00</strong></div>
+<div style="display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 1.4rem; border-bottom: 1px dashed var(--border); padding-bottom: 15px;"><span>Net Taxable Income:</span><strong id="rs-ni-total" style="color: var(--success);">₱ 0.00</strong></div>
+<div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 1.05rem;"><span>Total Output VAT:</span><strong id="rs-tv-out">₱ 0.00</strong></div>
+<div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 1.05rem;"><span>Less: Total Input VAT:</span><strong id="rs-tv-in" style="color: var(--danger);">₱ 0.00</strong></div>
+<div style="display: flex; justify-content: space-between; font-size: 1.4rem;"><span>Net VAT Payable / (Carry-Over):</span><strong id="rs-tv-total" style="color: var(--warning);">₱ 0.00</strong></div>
+</div>
+</div>
+<div class="view-wrapper" id="reconciliationWrapper">
+<div class="dashboard-header" style="margin-top: 10px;"><span>⚖️ Bank &amp; System Reconciliation</span></div>
+<div class="dashboard-grid">
+<div class="card">
+<h3 style="color:var(--accent)">System Book Balance</h3>
+<div class="amount">₱ 1,250,000.00</div>
+</div>
+<div class="card">
+<h3 style="color:var(--warning)">Bank Statement Balance</h3>
+<div class="amount">₱ 1,245,500.00</div>
+</div>
+<div class="card">
+<h3 style="color:var(--danger)">Unreconciled Difference</h3>
+<div class="amount">₱ 4,500.00</div>
+</div>
+</div>
+<div class="chart-container" style="height: 400px;">
+<canvas id="reconChart"></canvas>
+</div>
+</div>
+<div class="view-wrapper" id="fixedAssetsWrapper">
+<div class="dashboard-header" style="margin-top: 10px;"><span>🏢 Fixed Assets &amp; Depreciation</span></div>
+<div class="dashboard-grid" style="grid-template-columns: 2fr 1fr;">
+<div class="table-wrapper" style="max-height: 400px; border-radius: 8px;">
+<table>
+<thead>
+<tr><th>Asset Name</th><th>Date Acquired</th><th>Cost</th><th>Lifespan</th><th>Book Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Service Vehicle</td><td>2024-01-15</td><td>₱ 850,000</td><td>5 Yrs</td><td>₱ 708,333</td></tr>
+<tr><td>Office Laptops</td><td>2024-03-10</td><td>₱ 150,000</td><td>3 Yrs</td><td>₱ 120,000</td></tr>
+</tbody>
+</table>
+</div>
+<div class="chart-container">
+<canvas id="assetsChart"></canvas>
+</div>
+</div>
+</div>
+<div class="view-wrapper" id="itemListWrapper">
+<div class="dashboard-header" style="margin-top: 10px;">
+<span>📦 Inventory &amp; Services Management</span>
+<button class="btn-action" style="background:var(--success); color:white;">➕ Add Item</button>
+</div>
+<div class="dashboard-grid">
+<div class="card" style="border-left: 5px solid var(--success);">
+<h3>Total Products</h3><div class="amount">142</div>
+</div>
+<div class="card" style="border-left: 5px solid var(--warning);">
+<h3>Low Stock Alerts</h3><div class="amount">12</div>
+</div>
+</div>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>SKU/Code</th><th>Item Description</th><th>Category</th><th>Selling Price</th><th>Stock Qty</th><th>Status</th></tr>
+</thead>
+<tbody>
+<tr><td>POS-001</td><td>Custom POS System License</td><td>Software</td><td>₱ 25,000.00</td><td>∞</td><td><span style="color: green; font-weight: bold;">Active</span></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="view-wrapper" id="contactsWrapper">
+<div class="dashboard-header" style="margin-top: 10px;">
+<span>👥 Client &amp; Supplier CRM</span>
+<button class="btn-action" style="background:var(--accent); color:white;">➕ New Contact</button>
+</div>
+<div class="dashboard-grid">
+<div class="chart-container">
+<canvas id="contactsChart"></canvas>
+</div>
+<div class="table-wrapper" style="height: 320px;">
+<table>
+<thead>
+<tr><th>Name / Company</th><th>Type</th><th>Email</th><th>Total Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Tech Solutions Inc.</td><td>Client</td><td>billing@tech.ph</td><td>₱ 150,000.00</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="view-wrapper" id="schedulerWrapper">
+<div class="dashboard-header" style="margin-top: 10px;"><span>📅 Business Scheduler &amp; Tasks</span></div>
+<div class="card" style="min-height: 500px; align-items: center; justify-content: center; background: var(--card-bg); color: var(--text-muted);">
+<h2>Interactive Calendar Area</h2>
+<p>Ilalagay ang FullCalendar.js implementation dito para sa appointment at deadline tracking.</p>
+</div>
+</div>
+</div>
+</main>
+</div>
+<div id="printArea">
+<div class="print-title">BUREAU OF INTERNAL REVENUE (BIR) REPORT SUMMARY</div>
+<div class="print-subtitle" id="printSubtitle">Quarterly Tax Summary for eBIRForms Encoding</div>
+<div class="bir-box">
+<div class="bir-box-title">PART II - COMPUTATION OF TAX (For Form 2550Q - Value-Added Tax)</div>
+<div class="bir-row"><div class="bir-label">Line 15: Total Vatable Sales / Receipts (Net Sales)</div><div class="bir-value" id="print-line15">0.00</div></div>
+<div class="bir-row"><div class="bir-label"><strong>Line 16: Total Output Tax Due (12%)</strong></div><div class="bir-value" id="print-line16">0.00</div></div>
+<div style="height: 15px;"></div>
+<div class="bir-row"><div class="bir-label">Line 21: Total Vatable Purchases (Net Expenses)</div><div class="bir-value" id="print-line21">0.00</div></div>
+<div class="bir-row"><div class="bir-label"><strong>Line 22: Total Input Tax (12%)</strong></div><div class="bir-value" id="print-line22">0.00</div></div>
+<div class="bir-row bir-total-row"><div class="bir-label" id="print-vat-status-label">Line 26: Net VAT Payable / (Excess Carry-over)</div><div class="bir-value" id="print-line26">0.00</div></div>
+</div>
+<div class="bir-box">
+<div class="bir-box-title">PART V - COMPUTATION OF TAX (For Form 1701Q / 1702Q - Income Tax)</div>
+<div class="bir-row"><div class="bir-label">Line 36: Gross Sales / Revenues / Receipts</div><div class="bir-value" id="print-line36">0.00</div></div>
+<div class="bir-row"><div class="bir-label">Line 38: Less: Allowable Deductions (Operating Expenses)</div><div class="bir-value" id="print-line38">0.00</div></div>
+<div class="bir-row bir-total-row"><div class="bir-label">Line 40: Net Taxable Income (Basis for Income Tax)</div><div class="bir-value" id="print-line40">0.00</div></div>
+</div>
+<div class="signature-area" style="margin-top: 50px; display:flex; justify-content:space-between;"><div style="border-top:1px solid black; width: 40%; text-align:center; padding-top:5px; font-weight:bold;">Prepared By / Accountant</div><div style="border-top:1px solid black; width: 40%; text-align:center; padding-top:5px; font-weight:bold;">Approved By / Taxpayer Signature</div></div>
+</div>
+<div id="auditorPrintArea">
+<div style="text-align: center; border-bottom: 2px solid black; padding-bottom: 15px; margin-bottom: 20px;">
+<h1 id="ap-compname" style="margin: 0; font-size: 24px; text-transform: uppercase;">COMPANY NAME</h1>
+<p style="margin: 5px 0 0 0; font-size: 14px; color: #333;">TIN: <span id="ap-comptin">000-000-000-000</span> | Address: <span id="ap-compadd">Business Address</span></p>
+<h2 style="margin: 15px 0 5px 0; font-size: 18px;">FINANCIAL &amp; TAX SUMMARY REPORT</h2>
+<p style="font-weight: bold; font-size: 16px; margin:0;">For the Period: <span id="ap-period"></span></p>
+</div>
+<div style="margin-bottom: 25px;"><h2 style="font-size: 16px; background: #e2e8f0 !important; padding: 8px; margin: 0 0 10px 0; border: 1px solid #000; -webkit-print-color-adjust: exact; print-color-adjust: exact;">I. SALES &amp; REVENUE SUMMARY</h2><table style="width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed;"><tr><td style="padding: 8px; border-bottom: 1px solid #ccc; width: 70%;">Gross Sales / Receipts</td><td id="ap-gs" style="width: 30%; text-align: right; font-family: monospace; font-weight: bold; padding: 8px; border-bottom: 1px solid #ccc;">0.00</td></tr><tr><td style="padding: 8px; border-bottom: 1px solid #ccc;">Less: VAT Exempt Sales</td><td id="ap-ex-s" style="width: 30%; text-align: right; font-family: monospace; font-weight: bold; padding: 8px; border-bottom: 1px solid #ccc;">0.00</td></tr><tr><td style="padding: 8px; border-bottom: 1px solid #ccc;">Less: Zero-Rated Sales</td><td id="ap-zr-s" style="width: 30%; text-align: right; font-family: monospace; font-weight: bold; padding: 8px; border-bottom: 1px solid #ccc;">0.00</td></tr><tr style="font-weight: bold; font-size: 16px;"><td style="padding: 12px 8px; border-top: 2px solid black; border-bottom: 4px double black;">Vatable Sales (Net of VAT)</td><td id="ap-vs" style="width: 30%; text-align: right; font-family: monospace; padding: 12px 8px; border-top: 2px solid black; border-bottom: 4px double black;">0.00</td></tr></table></div>
+<div style="margin-bottom: 25px;"><h2 style="font-size: 16px; background: #e2e8f0 !important; padding: 8px; margin: 0 0 10px 0; border: 1px solid #000; -webkit-print-color-adjust: exact; print-color-adjust: exact;">II. PURCHASES &amp; EXPENSES SUMMARY</h2><table style="width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed;"><tr><td style="padding: 8px; border-bottom: 1px solid #ccc; width: 70%;">Gross Purchases / Expenses</td><td id="ap-ge" style="width: 30%; text-align: right; font-family: monospace; font-weight: bold; padding: 8px; border-bottom: 1px solid #ccc;">0.00</td></tr><tr><td style="padding: 8px; border-bottom: 1px solid #ccc;">Less: VAT Exempt Purchases</td><td id="ap-ex-p" style="width: 30%; text-align: right; font-family: monospace; font-weight: bold; padding: 8px; border-bottom: 1px solid #ccc;">0.00</td></tr><tr><td style="padding: 8px; border-bottom: 1px solid #ccc;">Less: Zero-Rated Purchases</td><td id="ap-zr-p" style="width: 30%; text-align: right; font-family: monospace; font-weight: bold; padding: 8px; border-bottom: 1px solid #ccc;">0.00</td></tr><tr style="font-weight: bold; font-size: 16px;"><td style="padding: 12px 8px; border-top: 2px solid black; border-bottom: 4px double black;">Vatable Purchases (Net of VAT)</td><td id="ap-vp" style="width: 30%; text-align: right; font-family: monospace; padding: 12px 8px; border-top: 2px solid black; border-bottom: 4px double black;">0.00</td></tr></table></div>
+<div style="margin-bottom: 25px;"><h2 style="font-size: 16px; background: #e2e8f0 !important; padding: 8px; margin: 0 0 10px 0; border: 1px solid #000; -webkit-print-color-adjust: exact; print-color-adjust: exact;">III. VALUE-ADDED TAX (VAT) COMPUTATION</h2><table style="width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed;"><tr><td style="padding: 8px; border-bottom: 1px solid #ccc; width: 70%;">Total Output VAT (12% of Vatable Sales)</td><td id="ap-ovat" style="width: 30%; text-align: right; font-family: monospace; font-weight: bold; padding: 8px; border-bottom: 1px solid #ccc;">0.00</td></tr><tr><td style="padding: 8px; border-bottom: 1px solid #ccc;">Less: Total Input VAT (12% of Vatable Purchases)</td><td id="ap-ivat" style="width: 30%; text-align: right; font-family: monospace; font-weight: bold; padding: 8px; border-bottom: 1px solid #ccc;">0.00</td></tr><tr style="font-weight: bold; font-size: 16px;"><td style="padding: 12px 8px; border-top: 2px solid black; border-bottom: 4px double black;">Net VAT Payable / (Excess Carry-Over)</td><td id="ap-vatpay" style="width: 30%; text-align: right; font-family: monospace; padding: 12px 8px; border-top: 2px solid black; border-bottom: 4px double black;">0.00</td></tr></table></div>
+<div style="margin-bottom: 25px;"><h2 style="font-size: 16px; background: #e2e8f0 !important; padding: 8px; margin: 0 0 10px 0; border: 1px solid #000; -webkit-print-color-adjust: exact; print-color-adjust: exact;">IV. NET TAXABLE INCOME COMPUTATION</h2><table style="width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed;"><tr><td style="padding: 8px; border-bottom: 1px solid #ccc; width: 70%;">Total Net Sales / Revenues</td><td id="ap-ni-s" style="width: 30%; text-align: right; font-family: monospace; font-weight: bold; padding: 8px; border-bottom: 1px solid #ccc;">0.00</td></tr><tr><td style="padding: 8px; border-bottom: 1px solid #ccc;">Less: Total Allowable Deductions (Net Expenses)</td><td id="ap-ni-e" style="width: 30%; text-align: right; font-family: monospace; font-weight: bold; padding: 8px; border-bottom: 1px solid #ccc;">0.00</td></tr><tr style="font-weight: bold; font-size: 16px;"><td style="padding: 12px 8px; border-top: 2px solid black; border-bottom: 4px double black;">Net Taxable Income</td><td id="ap-ni-t" style="width: 30%; text-align: right; font-family: monospace; padding: 12px 8px; border-top: 2px solid black; border-bottom: 4px double black;">0.00</td></tr></table></div>
+<div style="margin-top: 50px; display: flex; justify-content: space-between;"><div style="width: 40%; text-align: center; border-top: 1px solid black; padding-top: 5px; font-size: 14px; font-weight: bold;">Prepared By / System Admin<br/><span style="font-size: 10px; font-weight: normal;">(STRATIFY System Development System Generated)</span></div><div style="width: 40%; text-align: center; border-top: 1px solid black; padding-top: 5px; font-size: 14px; font-weight: bold;">Certified Correct By / Auditor<br/><span style="font-size: 10px; font-weight: normal;">(Signature over Printed Name)</span></div></div>
+</div>
+<div id="looseLeafPrintArea"></div>
+<div id="annexCPrintArea"></div>
+
+
+
+<script src="script.js"></script></body>
+</html>
